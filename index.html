@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UK Tax Calculator 2025/26</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0f1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a2332;
+            --bg-input: #0d1421;
+            --border: #2a3548;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-teal: #14b8a6;
+            --accent-teal-dim: rgba(20, 184, 166, 0.15);
+            --accent-blue: #3b82f6;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-orange: #f59e0b;
+        }
+
+        body {
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent-teal), var(--accent-blue));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        .tax-year-badge {
+            display: inline-block;
+            background: var(--accent-teal-dim);
+            color: var(--accent-teal);
+            padding: 0.35rem 0.85rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-top: 1rem;
+        }
+
+        /* Main Grid Layout */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.75rem;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--accent-teal-dim);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-teal);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        input[type="number"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--accent-teal);
+            box-shadow: 0 0 0 3px var(--accent-teal-dim);
+        }
+
+        input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .input-prefix {
+            position: relative;
+        }
+
+        .input-prefix::before {
+            content: '£';
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .input-prefix input {
+            padding-left: 2rem;
+        }
+
+        /* File Upload */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--bg-input);
+        }
+
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: var(--accent-teal);
+            background: var(--accent-teal-dim);
+        }
+
+        .upload-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .upload-text {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .upload-text strong {
+            color: var(--accent-teal);
+        }
+
+        .upload-formats {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem;
+            background: var(--accent-teal-dim);
+            border-radius: 10px;
+            margin-top: 1rem;
+        }
+
+        .file-info-icon {
+            color: var(--accent-teal);
+            font-size: 1.25rem;
+        }
+
+        .file-info-text {
+            flex: 1;
+            font-size: 0.85rem;
+        }
+
+        .file-remove {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 1.25rem;
+            padding: 0.25rem;
+        }
+
+        .file-remove:hover {
+            color: var(--accent-red);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.9rem 1.5rem;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-teal), #0d9488);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(20, 184, 166, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-teal);
+            color: var(--accent-teal);
+        }
+
+        /* Results */
+        .results-section {
+            grid-column: 1 / -1;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .result-item {
+            background: var(--bg-input);
+            border-radius: 12px;
+            padding: 1.25rem;
+            border: 1px solid var(--border);
+        }
+
+        .result-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .result-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .result-value.income { color: var(--accent-blue); }
+        .result-value.tax { color: var(--accent-orange); }
+        .result-value.ni { color: var(--accent-red); }
+        .result-value.net { color: var(--accent-green); }
+
+        .result-subtext {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Breakdown Table */
+        .breakdown-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .breakdown-table th,
+        .breakdown-table td {
+            padding: 0.85rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .breakdown-table th {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .breakdown-table td {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+        }
+
+        .breakdown-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .breakdown-table .band-name {
+            font-family: 'DM Sans', sans-serif;
+            color: var(--text-secondary);
+        }
+
+        .rate-badge {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            background: var(--bg-card);
+        }
+
+        /* Info Box */
+        .info-box {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-top: 1.5rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .info-box-title {
+            color: var(--accent-blue);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tab {
+            padding: 0.6rem 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            border-color: var(--accent-teal);
+        }
+
+        .tab.active {
+            background: var(--accent-teal-dim);
+            border-color: var(--accent-teal);
+            color: var(--accent-teal);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Hidden */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border);
+            margin-top: 3rem;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        /* Sample Data Button */
+        .sample-btn {
+            font-size: 0.8rem;
+            padding: 0.4rem 0.8rem;
+            margin-left: auto;
+        }
+
+        .card-header-actions {
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        .card-header-actions .card-title {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">💷</div>
+                <h1>UK Tax Calculator</h1>
+            </div>
+            <p class="subtitle">Calculate your Income Tax and National Insurance contributions</p>
+            <span class="tax-year-badge">Tax Year 2025/26</span>
+        </header>
+
+        <div class="main-grid">
+            <!-- Input Section -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">📊</div>
+                    <div class="card-header-actions">
+                        <span class="card-title">Income Details</span>
+                    </div>
+                </div>
+
+                <div class="tabs">
+                    <button class="tab active" data-tab="manual">Manual Entry</button>
+                    <button class="tab" data-tab="upload">Upload File</button>
+                </div>
+
+                <div id="manual-tab" class="tab-content active">
+                    <div class="form-group">
+                        <label for="gross-income">Annual Gross Income</label>
+                        <div class="input-prefix">
+                            <input type="number" id="gross-income" placeholder="0.00" min="0" step="100">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pension">Pension Contributions (per year)</label>
+                        <div class="input-prefix">
+                            <input type="number" id="pension" placeholder="0.00" min="0" step="100">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="student-loan">Student Loan Plan</label>
+                        <select id="student-loan">
+                            <option value="none">No Student Loan</option>
+                            <option value="plan1">Plan 1 (pre-2012)</option>
+                            <option value="plan2">Plan 2 (post-2012)</option>
+                            <option value="plan4">Plan 4 (Scotland)</option>
+                            <option value="plan5">Plan 5 (post-2023)</option>
+                            <option value="postgrad">Postgraduate Loan</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="blind-allowance">
+                            <input type="checkbox" id="blind-allowance" style="margin-right: 0.5rem;">
+                            Blind Person's Allowance (£3,070)
+                        </label>
+                    </div>
+                </div>
+
+                <div id="upload-tab" class="tab-content">
+                    <div class="upload-zone" id="upload-zone">
+                        <div class="upload-icon">📁</div>
+                        <p class="upload-text">
+                            <strong>Click to upload</strong> or drag and drop
+                        </p>
+                        <p class="upload-formats">CSV or Excel (.xlsx, .xls)</p>
+                    </div>
+                    <input type="file" id="file-input" accept=".csv,.xlsx,.xls" style="display: none;">
+                    <div id="file-info" class="file-info hidden">
+                        <span class="file-info-icon">📄</span>
+                        <span class="file-info-text" id="file-name">filename.csv</span>
+                        <button class="file-remove" id="file-remove">×</button>
+                    </div>
+
+                    <div class="info-box">
+                        <div class="info-box-title">ℹ️ File Format</div>
+                        <p>Your spreadsheet should have columns for income and expenses. The calculator will sum all income values and subtract expenses to calculate your taxable income.</p>
+                        <p style="margin-top: 0.5rem;"><strong>Expected columns:</strong> type, description, amount</p>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="calculate-btn" style="margin-top: 1.5rem;">
+                    Calculate Tax
+                </button>
+            </div>
+
+            <!-- Quick Summary -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">📋</div>
+                    <span class="card-title">Tax Rates 2025/26</span>
+                </div>
+
+                <table class="breakdown-table">
+                    <thead>
+                        <tr>
+                            <th>Band</th>
+                            <th>Income Range</th>
+                            <th>Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="band-name">Personal Allowance</td>
+                            <td>Up to £12,570</td>
+                            <td><span class="rate-badge">0%</span></td>
+                        </tr>
+                        <tr>
+                            <td class="band-name">Basic Rate</td>
+                            <td>£12,571 - £50,270</td>
+                            <td><span class="rate-badge">20%</span></td>
+                        </tr>
+                        <tr>
+                            <td class="band-name">Higher Rate</td>
+                            <td>£50,271 - £125,140</td>
+                            <td><span class="rate-badge">40%</span></td>
+                        </tr>
+                        <tr>
+                            <td class="band-name">Additional Rate</td>
+                            <td>Over £125,140</td>
+                            <td><span class="rate-badge">45%</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="info-box" style="margin-top: 1.5rem;">
+                    <div class="info-box-title">💡 Did you know?</div>
+                    <p>Personal Allowance reduces by £1 for every £2 earned over £100,000, reaching zero at £125,140.</p>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="card results-section hidden" id="results-section">
+                <div class="card-header">
+                    <div class="card-icon">💰</div>
+                    <span class="card-title">Your Tax Breakdown</span>
+                </div>
+
+                <div class="results-grid">
+                    <div class="result-item">
+                        <div class="result-label">Gross Income</div>
+                        <div class="result-value income" id="result-gross">£0</div>
+                        <div class="result-subtext" id="result-gross-monthly">£0 /month</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Income Tax</div>
+                        <div class="result-value tax" id="result-tax">£0</div>
+                        <div class="result-subtext" id="result-tax-monthly">£0 /month</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">National Insurance</div>
+                        <div class="result-value ni" id="result-ni">£0</div>
+                        <div class="result-subtext" id="result-ni-monthly">£0 /month</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">Net Income</div>
+                        <div class="result-value net" id="result-net">£0</div>
+                        <div class="result-subtext" id="result-net-monthly">£0 /month</div>
+                    </div>
+                </div>
+
+                <div id="student-loan-result" class="result-item hidden" style="margin-bottom: 1rem;">
+                    <div class="result-label">Student Loan Repayment</div>
+                    <div class="result-value tax" id="result-student-loan">£0</div>
+                    <div class="result-subtext" id="result-student-loan-monthly">£0 /month</div>
+                </div>
+
+                <h3 style="margin: 1.5rem 0 1rem; font-size: 1rem; color: var(--text-secondary);">Tax Band Breakdown</h3>
+                <table class="breakdown-table" id="breakdown-table">
+                    <thead>
+                        <tr>
+                            <th>Band</th>
+                            <th>Taxable Amount</th>
+                            <th>Rate</th>
+                            <th>Tax</th>
+                        </tr>
+                    </thead>
+                    <tbody id="breakdown-body">
+                    </tbody>
+                </table>
+
+                <h3 style="margin: 1.5rem 0 1rem; font-size: 1rem; color: var(--text-secondary);">National Insurance Breakdown</h3>
+                <table class="breakdown-table">
+                    <thead>
+                        <tr>
+                            <th>Band</th>
+                            <th>Amount</th>
+                            <th>Rate</th>
+                            <th>NI</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ni-breakdown-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <footer>
+            <p>This calculator provides estimates based on 2025/26 UK tax rates. For official advice, consult HMRC or a tax professional.</p>
+            <p style="margin-top: 0.5rem;">Made with ❤️ for UK taxpayers</p>
+        </footer>
+    </div>
+
+    <script>
+        // UK Tax Calculator Logic
+        const TAX_YEAR = '2025/26';
+        
+        // Tax thresholds and rates for 2024/25
+        const TAX_CONFIG = {
+            personalAllowance: 12570,
+            personalAllowanceLimit: 100000,
+            basicRateLimit: 50270,
+            higherRateLimit: 125140,
+            blindPersonsAllowance: 3070,
+            
+            basicRate: 0.20,
+            higherRate: 0.40,
+            additionalRate: 0.45,
+            
+            // National Insurance thresholds (annual)
+            niPrimaryThreshold: 12570,
+            niUpperEarningsLimit: 50270,
+            niRate: 0.08,  // 8% for 2025/26
+            niUpperRate: 0.02,
+            
+            // Student Loan thresholds (annual)
+            studentLoan: {
+                plan1: { threshold: 24990, rate: 0.09 },
+                plan2: { threshold: 27295, rate: 0.09 },
+                plan4: { threshold: 31395, rate: 0.09 },
+                plan5: { threshold: 25000, rate: 0.09 },
+                postgrad: { threshold: 21000, rate: 0.06 }
+            }
+        };
+
+        // State
+        let uploadedData = null;
+
+        // DOM Elements
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const uploadZone = document.getElementById('upload-zone');
+        const fileInput = document.getElementById('file-input');
+        const fileInfo = document.getElementById('file-info');
+        const fileName = document.getElementById('file-name');
+        const fileRemove = document.getElementById('file-remove');
+        const calculateBtn = document.getElementById('calculate-btn');
+        const resultsSection = document.getElementById('results-section');
+
+        // Tab switching
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(`${tab.dataset.tab}-tab`).classList.add('active');
+            });
+        });
+
+        // File upload handling
+        uploadZone.addEventListener('click', () => fileInput.click());
+        
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) processFile(file);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) processFile(file);
+        });
+
+        fileRemove.addEventListener('click', () => {
+            uploadedData = null;
+            fileInfo.classList.add('hidden');
+            fileInput.value = '';
+        });
+
+        function processFile(file) {
+            const extension = file.name.split('.').pop().toLowerCase();
+            
+            if (extension === 'csv') {
+                Papa.parse(file, {
+                    header: true,
+                    complete: (results) => {
+                        uploadedData = parseFinancialData(results.data);
+                        showFileInfo(file.name);
+                    },
+                    error: (error) => {
+                        alert('Error parsing CSV: ' + error.message);
+                    }
+                });
+            } else if (['xlsx', 'xls'].includes(extension)) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const workbook = XLSX.read(e.target.result, { type: 'binary' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const data = XLSX.utils.sheet_to_json(firstSheet);
+                    uploadedData = parseFinancialData(data);
+                    showFileInfo(file.name);
+                };
+                reader.readAsBinaryString(file);
+            }
+        }
+
+        function parseFinancialData(data) {
+            let totalIncome = 0;
+            let totalExpenses = 0;
+
+            data.forEach(row => {
+                // Try to find amount column (flexible naming)
+                const amount = parseFloat(
+                    row.amount || row.Amount || row.AMOUNT || 
+                    row.value || row.Value || row.VALUE ||
+                    row.sum || row.Sum || 0
+                );
+
+                if (isNaN(amount)) return;
+
+                // Try to find type column
+                const type = (
+                    row.type || row.Type || row.TYPE ||
+                    row.category || row.Category || ''
+                ).toLowerCase();
+
+                if (type.includes('income') || type.includes('salary') || type.includes('revenue') || amount > 0 && !type.includes('expense')) {
+                    totalIncome += Math.abs(amount);
+                } else if (type.includes('expense') || type.includes('cost') || type.includes('deduction') || amount < 0) {
+                    totalExpenses += Math.abs(amount);
+                }
+            });
+
+            return {
+                income: totalIncome,
+                expenses: totalExpenses,
+                taxableIncome: totalIncome - totalExpenses
+            };
+        }
+
+        function showFileInfo(name) {
+            fileName.textContent = name;
+            fileInfo.classList.remove('hidden');
+            
+            if (uploadedData) {
+                fileName.textContent = `${name} (Income: £${formatNumber(uploadedData.income)}, Expenses: £${formatNumber(uploadedData.expenses)})`;
+            }
+        }
+
+        // Calculate button
+        calculateBtn.addEventListener('click', calculateTax);
+
+        function calculateTax() {
+            let grossIncome;
+            
+            // Get income from either manual entry or uploaded file
+            const activeTab = document.querySelector('.tab.active').dataset.tab;
+            
+            if (activeTab === 'upload' && uploadedData) {
+                grossIncome = uploadedData.taxableIncome;
+            } else {
+                grossIncome = parseFloat(document.getElementById('gross-income').value) || 0;
+            }
+
+            const pensionContributions = parseFloat(document.getElementById('pension').value) || 0;
+            const studentLoanPlan = document.getElementById('student-loan').value;
+            const hasBlindAllowance = document.getElementById('blind-allowance').checked;
+
+            // Calculate adjusted income (after pension)
+            const adjustedIncome = grossIncome - pensionContributions;
+
+            // Calculate Personal Allowance (tapered above £100k)
+            let personalAllowance = TAX_CONFIG.personalAllowance;
+            if (hasBlindAllowance) {
+                personalAllowance += TAX_CONFIG.blindPersonsAllowance;
+            }
+            
+            if (adjustedIncome > TAX_CONFIG.personalAllowanceLimit) {
+                const reduction = Math.floor((adjustedIncome - TAX_CONFIG.personalAllowanceLimit) / 2);
+                personalAllowance = Math.max(0, personalAllowance - reduction);
+            }
+
+            // Calculate taxable income
+            const taxableIncome = Math.max(0, adjustedIncome - personalAllowance);
+
+            // Calculate Income Tax
+            const taxBreakdown = calculateIncomeTax(adjustedIncome, personalAllowance);
+            const totalTax = taxBreakdown.total;
+
+            // Calculate National Insurance
+            const niBreakdown = calculateNI(grossIncome);
+            const totalNI = niBreakdown.total;
+
+            // Calculate Student Loan
+            let studentLoanRepayment = 0;
+            if (studentLoanPlan !== 'none') {
+                const slConfig = TAX_CONFIG.studentLoan[studentLoanPlan];
+                if (grossIncome > slConfig.threshold) {
+                    studentLoanRepayment = (grossIncome - slConfig.threshold) * slConfig.rate;
+                }
+            }
+
+            // Calculate Net Income
+            const netIncome = grossIncome - totalTax - totalNI - studentLoanRepayment;
+
+            // Display results
+            displayResults({
+                gross: grossIncome,
+                tax: totalTax,
+                ni: totalNI,
+                studentLoan: studentLoanRepayment,
+                net: netIncome,
+                taxBreakdown,
+                niBreakdown,
+                personalAllowance
+            });
+        }
+
+        function calculateIncomeTax(income, personalAllowance) {
+            const breakdown = [];
+            let remainingIncome = income;
+            let totalTax = 0;
+
+            // Personal Allowance
+            const paAmount = Math.min(remainingIncome, personalAllowance);
+            breakdown.push({
+                band: 'Personal Allowance',
+                amount: paAmount,
+                rate: 0,
+                tax: 0
+            });
+            remainingIncome -= paAmount;
+
+            // Basic Rate (up to £50,270)
+            const basicBandLimit = TAX_CONFIG.basicRateLimit - TAX_CONFIG.personalAllowance;
+            const basicAmount = Math.min(remainingIncome, basicBandLimit);
+            if (basicAmount > 0) {
+                const basicTax = basicAmount * TAX_CONFIG.basicRate;
+                breakdown.push({
+                    band: 'Basic Rate',
+                    amount: basicAmount,
+                    rate: TAX_CONFIG.basicRate * 100,
+                    tax: basicTax
+                });
+                totalTax += basicTax;
+                remainingIncome -= basicAmount;
+            }
+
+            // Higher Rate (£50,271 - £125,140)
+            const higherBandLimit = TAX_CONFIG.higherRateLimit - TAX_CONFIG.basicRateLimit;
+            const higherAmount = Math.min(remainingIncome, higherBandLimit);
+            if (higherAmount > 0) {
+                const higherTax = higherAmount * TAX_CONFIG.higherRate;
+                breakdown.push({
+                    band: 'Higher Rate',
+                    amount: higherAmount,
+                    rate: TAX_CONFIG.higherRate * 100,
+                    tax: higherTax
+                });
+                totalTax += higherTax;
+                remainingIncome -= higherAmount;
+            }
+
+            // Additional Rate (over £125,140)
+            if (remainingIncome > 0) {
+                const additionalTax = remainingIncome * TAX_CONFIG.additionalRate;
+                breakdown.push({
+                    band: 'Additional Rate',
+                    amount: remainingIncome,
+                    rate: TAX_CONFIG.additionalRate * 100,
+                    tax: additionalTax
+                });
+                totalTax += additionalTax;
+            }
+
+            return { breakdown, total: totalTax };
+        }
+
+        function calculateNI(income) {
+            const breakdown = [];
+            let totalNI = 0;
+
+            // Below threshold - no NI
+            const belowThreshold = Math.min(income, TAX_CONFIG.niPrimaryThreshold);
+            breakdown.push({
+                band: 'Below Threshold',
+                amount: belowThreshold,
+                rate: 0,
+                ni: 0
+            });
+
+            // Main rate (8% for 2024/25)
+            if (income > TAX_CONFIG.niPrimaryThreshold) {
+                const mainBandAmount = Math.min(
+                    income - TAX_CONFIG.niPrimaryThreshold,
+                    TAX_CONFIG.niUpperEarningsLimit - TAX_CONFIG.niPrimaryThreshold
+                );
+                const mainNI = mainBandAmount * TAX_CONFIG.niRate;
+                breakdown.push({
+                    band: 'Main Rate',
+                    amount: mainBandAmount,
+                    rate: TAX_CONFIG.niRate * 100,
+                    ni: mainNI
+                });
+                totalNI += mainNI;
+            }
+
+            // Upper rate (2%)
+            if (income > TAX_CONFIG.niUpperEarningsLimit) {
+                const upperAmount = income - TAX_CONFIG.niUpperEarningsLimit;
+                const upperNI = upperAmount * TAX_CONFIG.niUpperRate;
+                breakdown.push({
+                    band: 'Upper Rate',
+                    amount: upperAmount,
+                    rate: TAX_CONFIG.niUpperRate * 100,
+                    ni: upperNI
+                });
+                totalNI += upperNI;
+            }
+
+            return { breakdown, total: totalNI };
+        }
+
+        function displayResults(results) {
+            resultsSection.classList.remove('hidden');
+            resultsSection.classList.add('animate-in');
+
+            // Main figures
+            document.getElementById('result-gross').textContent = formatCurrency(results.gross);
+            document.getElementById('result-gross-monthly').textContent = formatCurrency(results.gross / 12) + ' /month';
+            
+            document.getElementById('result-tax').textContent = formatCurrency(results.tax);
+            document.getElementById('result-tax-monthly').textContent = formatCurrency(results.tax / 12) + ' /month';
+            
+            document.getElementById('result-ni').textContent = formatCurrency(results.ni);
+            document.getElementById('result-ni-monthly').textContent = formatCurrency(results.ni / 12) + ' /month';
+            
+            document.getElementById('result-net').textContent = formatCurrency(results.net);
+            document.getElementById('result-net-monthly').textContent = formatCurrency(results.net / 12) + ' /month';
+
+            // Student loan
+            const slResult = document.getElementById('student-loan-result');
+            if (results.studentLoan > 0) {
+                slResult.classList.remove('hidden');
+                document.getElementById('result-student-loan').textContent = formatCurrency(results.studentLoan);
+                document.getElementById('result-student-loan-monthly').textContent = formatCurrency(results.studentLoan / 12) + ' /month';
+            } else {
+                slResult.classList.add('hidden');
+            }
+
+            // Tax breakdown table
+            const breakdownBody = document.getElementById('breakdown-body');
+            breakdownBody.innerHTML = results.taxBreakdown.breakdown.map(row => `
+                <tr>
+                    <td class="band-name">${row.band}</td>
+                    <td>${formatCurrency(row.amount)}</td>
+                    <td><span class="rate-badge">${row.rate}%</span></td>
+                    <td>${formatCurrency(row.tax)}</td>
+                </tr>
+            `).join('');
+
+            // NI breakdown table
+            const niBreakdownBody = document.getElementById('ni-breakdown-body');
+            niBreakdownBody.innerHTML = results.niBreakdown.breakdown.map(row => `
+                <tr>
+                    <td class="band-name">${row.band}</td>
+                    <td>${formatCurrency(row.amount)}</td>
+                    <td><span class="rate-badge">${row.rate}%</span></td>
+                    <td>${formatCurrency(row.ni)}</td>
+                </tr>
+            `).join('');
+
+            // Scroll to results
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function formatCurrency(value) {
+            return '£' + formatNumber(value);
+        }
+
+        function formatNumber(value) {
+            return value.toLocaleString('en-GB', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+    </script>
+</body>
+</html>
